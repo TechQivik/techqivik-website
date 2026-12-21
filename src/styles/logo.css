@@ -6,3 +6,12 @@
 /* menu while it sits over the navy hero */
 .nav.on-navy { background: transparent; }
 .nav.on-navy .nav-links a:not(.on):hover { color: var(--glow); }
+
+/* Short laptop screens: compact hero cards so they never cover the 3D logo. */
+@media (min-width: 861px) and (max-height: 760px) {
+  .glass { padding: 16px 18px; } .glass-0 { padding-top: 16px; }
+  .glass-icon { width: 46px; height: 46px; margin-bottom: 8px; border-radius: 12px; } .glass-icon .icon { width: 26px; height: 26px; }
+  .glass > span:last-child { display: none; }
+  .hero h1 { font-size: clamp(36px, 4vw, 60px); }
+  .hero-copy p { margin: 16px 0 20px; }
+}

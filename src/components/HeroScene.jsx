@@ -237,8 +237,10 @@ export default function HeroScene({ colors, ready, onFail }) {
       const tall = w / h < 1.05;
       spread = tall ? 0.36 : 1;
       bits.children.forEach((b) => { b.visible = !tall || b.userData.y > 1.5; });
-      base = tall ? Math.min(0.72, 0.1 + (w / h) * 0.9) : Math.min(0.88, 0.34 + (w / h) * 0.3);
-      rig.position.set(tall ? 0 : 1.75, tall ? 1.95 : 1.2, 0);
+      // On short, wide screens keep the logo smaller and higher, clear of the cards.
+      const short = Math.min(1, Math.max(0, (820 - h) / 260));
+      base = tall ? Math.min(0.72, 0.1 + (w / h) * 0.9) : Math.min(0.88, 0.34 + (w / h) * 0.3) * (1 - short * 0.24);
+      rig.position.set(tall ? 0 : 1.75, tall ? 1.95 : 1.2 + short * 0.36, 0);
       silks.forEach((s) => { s.uniforms.uStretch.value = tall ? 0.5 : Math.max(1, w / h / 1.8); });
       draw();
     };

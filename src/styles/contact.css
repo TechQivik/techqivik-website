@@ -12,7 +12,8 @@
 .dock-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 15px; font-weight: 600; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .55), 0 16px 34px -10px rgb(0 10 40 / .6); }
 .dock-btn > span { position: absolute; right: calc(100% + 10px); padding: 7px 13px; border-radius: 10px; background: #011538; color: #fff; white-space: nowrap; opacity: 0; transform: translateX(8px); pointer-events: none; transition: opacity .2s, transform .2s; } .dock-btn:is(:hover, :focus-visible) > span { opacity: 1; transform: none; } .dock-open .dock-btn > span { display: none; }
 .dock .wa-note { bottom: 0; right: calc(100% + 12px); }
-@media (min-width: 861px) { .hero-body { padding-right: 92px; } }
+/* Same space left and right; on wide screens the hero content sits above the chat button. */
+@media (min-width: 861px) { .hero-body { padding-bottom: 84px; } }
 .dock-chat { background: #0065d1; color: #fff; transition: background .25s; } .dock-chat:hover { background: #0053ad; }
 .dock :focus-visible, .chat header :focus-visible { outline-color: #76e0fc; }
 
