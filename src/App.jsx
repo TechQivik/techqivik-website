@@ -1,0 +1,59 @@
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
+import { useSmoothScroll } from './hooks/useSmoothScroll.js';
+import { THEME, navyCss } from './data/themes.js';
+import Intro from './components/Intro.jsx';
+import Nav from './components/Nav.jsx';
+import Hero from './components/Hero.jsx';
+import Services from './components/Services.jsx';
+import Products from './components/Products.jsx';
+import Stack from './components/Stack.jsx';
+import Quotes from './components/Quotes.jsx';
+import Why from './components/Why.jsx';
+import Process from './components/Process.jsx';
+import Team from './components/Team.jsx';
+import Contact from './components/Contact.jsx';
+import Footer from './components/Footer.jsx';
+import ContactDock from './components/ContactDock.jsx';
+
+const SEEN = 'tq-intro';
+function wantsIntro() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.location.hash) return false;
+  try { return !sessionStorage.getItem(SEEN); } catch { return true; }
+}
+
+export default function App() {
+  const [intro, setIntro] = useState(wantsIntro);
+  const [domain, setDomain] = useState('edu');
+  const open = useCallback(() => {
+    try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
+    setIntro(false);
+  }, []);
+  useSmoothScroll(intro);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    Object.entries(THEME.light).forEach(([k, v]) => root.style.setProperty(`--${k}`, v));
+  }, []);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <style>{navyCss}</style>
+      <a className="skip" href="#services">Skip to content</a>
+      <AnimatePresence>{intro && <Intro onOpen={open} />}</AnimatePresence>
+      <Nav />
+      <main>
+        <Hero ready={!intro} theme={THEME} onPickDomain={setDomain} />
+        <Services />
+        <Products domain={domain} setDomain={setDomain} />
+        <Stack />
+        <Why />
+        <Process />
+        <Quotes />
+        <Team />
+        <Contact />
+      </main>
+      <Footer />
+      <ContactDock />
+    </MotionConfig>
+  );
+}

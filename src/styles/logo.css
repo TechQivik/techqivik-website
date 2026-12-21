@@ -1,0 +1,8 @@
+.pane { position: relative; overflow: hidden; border-radius: 26px; background: radial-gradient(80% 80% at 70% 10%, var(--deep-2), var(--deep)); color: var(--deep-ink); }
+.logo { display: flex; align-items: center; gap: 9px; } .logo-word, .logo i { display: block; width: 126px; height: auto; margin-top: 8px; } .logo i { height: 20px; background: var(--ink); }
+.glass-icon { width: 60px; height: 60px; color: #0065d1; } .glass-icon .icon { stroke-width: 1.6; }
+.hero-flat { width: min(40vw, 620px); }
+
+/* menu while it sits over the navy hero */
+.nav.on-navy { background: transparent; }
+.nav.on-navy .nav-links a:not(.on):hover { color: var(--glow); }
