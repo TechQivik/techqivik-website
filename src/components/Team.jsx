@@ -36,7 +36,7 @@ function Member({ name, role, photo, i }) {
 export default function Team() {
   return (
     <section className="block" id="team">
-      <Heading circuit title="Founders and Directors">The three people leading TechQIVIK.</Heading>
+      <Heading circuit title="Our founders">Aakash, Prabhu and Ramanarayanan lead TechQIVIK together.</Heading>
       <ul className="team">{TEAM.map((m, i) => <Member key={m.name} {...m} i={i} />)}</ul>
     </section>
   );

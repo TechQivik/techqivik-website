@@ -1,7 +1,7 @@
 # About TechQIVIK
 TechQIVIK is a software development company in Tamil Nadu, India. Tagline: Powering the Digital Future.
 Website: www.techqivik.com. Email: info@techqivik.com.
-Founders and Directors: Ramanarayanan, Prabhu and Aakash.
+Founders: Aakash (Founder & CEO), Prabhu (Founder & CEO) and Ramanarayanan (Founder & CEO).
 
 # What we build
 - Web applications: fast, responsive web apps and admin portals with role based access, dashboards and APIs.

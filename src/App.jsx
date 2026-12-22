@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useSmoothScroll } from './hooks/useSmoothScroll.js';
 import { THEME, navyCss } from './data/themes.js';
 import Intro from './components/Intro.jsx';
+import Intro3D from './components/Intro3D.jsx';
 import Nav from './components/Nav.jsx';
 import Hero from './components/Hero.jsx';
 import Services from './components/Services.jsx';
@@ -24,6 +25,8 @@ function wantsIntro() {
 
 export default function App() {
   const [intro, setIntro] = useState(wantsIntro);
+  const [flatIntro, setFlatIntro] = useState(false);
+  const noGl = useCallback(() => setFlatIntro(true), []);
   const [domain, setDomain] = useState('edu');
   const open = useCallback(() => {
     try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked */ }
@@ -39,7 +42,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <style>{navyCss}</style>
       <a className="skip" href="#services">Skip to content</a>
-      <AnimatePresence>{intro && <Intro onOpen={open} />}</AnimatePresence>
+      <AnimatePresence>{intro && (flatIntro ? <Intro onOpen={open} /> : <Intro3D onOpen={open} onFail={noGl} />)}</AnimatePresence>
       <Nav />
       <main>
         <Hero ready={!intro} theme={THEME} onPickDomain={setDomain} />

@@ -1,18 +1,9 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { LOGO_PARTS } from '../data/logoShape.js';
-import artwork from '../assets/logo-texture.webp';
+import { buildLogo, pt } from '../three/logo.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-/* The real TQ logo as a 3D object: each piece is extruded from the traced
-   artwork and its face shows the artwork itself, so the colours stay true. */
-const S = 1 / 248;
-const CX = 795;
-const CY = 585;
-const W = 1535;
-const H = 1118;
-const pt = ([x, y]) => new THREE.Vector2((x - CX) * S, (CY - y) * S);
-
+/* The real TQ logo in 3D (built in ../three/logo.js), with silk and light around it. */
 const silkVertex = /* glsl */ `
   uniform float uTime; uniform float uKind; uniform float uStretch;
   varying vec3 vN; varying vec3 vV; varying float vFold; varying vec2 vUv;
@@ -96,43 +87,7 @@ export default function HeroScene({ colors, ready, onFail }) {
 
     const trash = [env, pmrem];
     const keep = (x) => { trash.push(x); return x; };
-    const map = keep(new THREE.TextureLoader().load(artwork, () => draw()));
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    // Extruded faces carry world x/y as their UVs: map those back to image pixels.
-    map.repeat.set(1 / (W * S), 1 / (H * S));
-    map.offset.set(CX / W, 1 - CY / H);
-
-    const sheen = { value: -9 };
-    // Unlit on purpose: the artwork already has its own shading, so colours stay exact.
-    const face = keep(new THREE.MeshBasicMaterial({ map, toneMapped: false }));
-    // A band of light crosses the logo every few seconds.
-    face.onBeforeCompile = (sh) => {
-      sh.uniforms.uSheen = sheen;
-      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vP;\nvoid main() {\nvP = position;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('void main() {', 'uniform float uSheen;\nvarying vec3 vP;\nvoid main() {')
-        .replace('#include <map_fragment>', '#include <map_fragment>\nfloat band = (vP.x + vP.y * .6 - uSheen) * 2.6;\ndiffuseColor.rgb += vec3(.4, .75, 1.) * exp(-band * band) * .35;');
-    };
-    const edge = keep(new THREE.MeshPhysicalMaterial({ roughness: 0.2, metalness: 0.5, clearcoat: 1, envMapIntensity: 0.8 }));
-
-    const mark = new THREE.Group();
-    const parts = LOGO_PARTS.map(({ outline, holes }, i) => {
-      const shape = new THREE.Shape(outline.map(pt));
-      shape.holes = holes.map((h) => new THREE.Path(h.map(pt)));
-      const geo = keep(new THREE.ExtrudeGeometry(shape, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.012, bevelOffset: -0.006, bevelSegments: 3 }));
-      geo.translate(0, 0, -0.17);
-      geo.computeBoundingBox();
-      const c = geo.boundingBox.getCenter(new THREE.Vector3());
-      const mesh = new THREE.Mesh(geo, [face, edge]);
-      // Where the piece flies in from, and drifts back to as the page scrolls away.
-      // The star turns around its own centre, so move its geometry there first.
-      if (i === 1) geo.translate(-c.x, -c.y, 0);
-      mesh.userData.home = i === 1 ? new THREE.Vector3(c.x, c.y, 0.1) : new THREE.Vector3();
-      mesh.userData.from = i === 1 ? new THREE.Vector3(-5.2, -3.2, 2.5) : new THREE.Vector3(1.6, -0.4, -3);
-      mark.add(mesh);
-      return mesh;
-    });
+    const { mark, parts, sheen, edge } = buildLogo(keep, () => draw());
 
     // A comet of light that circles the logo along the line of its swoosh.
     const TAIL = 170;

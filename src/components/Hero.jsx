@@ -1,5 +1,5 @@
 import { Suspense, lazy, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion } from 'motion/react';
 import { HERO_CARDS } from '../data/content.js';
 import fullLogo from '../assets/emblem.webp';
 import Icon from './Icon.jsx';
@@ -19,17 +19,10 @@ function Line({ children, delay, ready, className = '' }) {
 export default function Hero({ ready, theme, onPickDomain }) {
   const ref = useRef(null);
   const [flat, setFlat] = useState(false);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const left = useTransform(scrollYProgress, [0, 1], ['0%', '-14%']);
-  const right = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
 
   return (
-    <section className="hero on-navy" id="top" ref={ref}>
-      <div className="hero-mark" aria-hidden="true">
-        <motion.span style={{ x: left }}><motion.b initial={{ x: '45%', opacity: 0 }} animate={ready ? { x: 0, opacity: 1 } : {}} transition={{ duration: 1.6, ease }}>TECH</motion.b></motion.span>
-        <motion.span style={{ x: right }}><motion.b initial={{ x: '-45%', opacity: 0 }} animate={ready ? { x: 0, opacity: 1 } : {}} transition={{ duration: 1.6, ease }}>QIVIK</motion.b></motion.span>
-      </div>
-
+    <section className={`hero on-navy ${ready ? '' : 'hero-wait'}`} id="top" ref={ref}>
+      <div className="hero-grid" aria-hidden="true" />
       {flat
         ? <img className="hero-flat" src={fullLogo} alt="" />
         : <Suspense fallback={null}><HeroScene ready={ready} colors={theme.scene} onFail={() => setFlat(true)} /></Suspense>}

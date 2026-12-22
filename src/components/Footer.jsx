@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { NAV } from '../data/content.js';
+import { NAV, TEAM } from '../data/content.js';
 import { EMAIL, INSTAGRAM, LOCATION, SITE_URL } from '../data/site.js';
 import fullLogo from '../assets/full-dark.webp';
 import Icon from './Icon.jsx';
@@ -25,6 +25,10 @@ export default function Footer() {
           <h2>Explore</h2>
           <ul>{NAV.slice(1).map(([id, t]) => <li key={id}><a href={`#${id}`}>{t}</a></li>)}<li><a href="#contact">Contact</a></li></ul>
         </nav>
+        <div>
+          <h2>Founders</h2>
+          <ul className="foot-founders">{TEAM.map((m) => <li key={m.name}><b>{m.name}</b><span>{m.role}</span></li>)}</ul>
+        </div>
         <div>
           <h2>Contact</h2>
           <ul className="foot-contact">

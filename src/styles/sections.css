@@ -253,8 +253,8 @@
 .portrait ellipse { fill: none; stroke: var(--glow); stroke-width: 5; stroke-linecap: round; }
 .member h3 { font-size: clamp(23px, 2.2vw, 32px); margin-top: 20px; }
 .member p { color: var(--mute); }
-.m1 { margin-top: 56px; }
-@media (max-width: 760px) { .team { grid-template-columns: 1fr; gap: 36px; } .m1 { margin-top: 0; } .portrait { aspect-ratio: 1.25; } .portrait > span { font-size: 200px; } }
+
+@media (max-width: 760px) { .team { grid-template-columns: 1fr; gap: 36px; } .portrait { aspect-ratio: 1.25; } .portrait > span { font-size: 200px; } }
 
 /* ---------- contact ---------- */
 .contact { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 100px); align-items: start; background: var(--bg); border-radius: clamp(26px, 3vw, 44px); padding-block: clamp(56px, 7vw, 110px); }
@@ -282,7 +282,7 @@ form [aria-invalid=true] { border-color: var(--bad); }
 
 /* ---------- footer ---------- */
 footer { margin-top: var(--gut); background: radial-gradient(70% 90% at 85% 0%, #04306e, transparent 70%), var(--bg); border-radius: clamp(26px, 3vw, 44px); padding: clamp(44px, 6vw, 84px) var(--pad) 26px; }
-.foot-top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr) minmax(0, 1fr); gap: 40px clamp(30px, 5vw, 80px); padding-bottom: clamp(36px, 5vw, 60px); }
+.foot-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .6fr) minmax(0, .8fr) minmax(0, 1fr); gap: 40px clamp(30px, 5vw, 80px); padding-bottom: clamp(36px, 5vw, 60px); }
 .foot-brand img { width: min(100%, 440px); height: auto; }
 .foot-brand p { margin-top: 18px; max-width: 30em; color: var(--mute); }
 footer h2 { font-size: 17px; letter-spacing: 0; margin-bottom: 16px; color: var(--glow); }
@@ -292,6 +292,7 @@ footer li a { text-decoration: none; } footer li a:hover { text-decoration: unde
 .foot-contact button { padding: 0; font-weight: inherit; text-decoration: underline; text-underline-offset: 5px; }
 .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; border-top: 1px solid var(--line); padding-top: 22px; color: var(--mute); font-size: 15px; }
 .foot-row a { color: var(--ink); }
+@media (max-width: 1100px) { .foot-top { grid-template-columns: 1fr 1fr 1fr; } .foot-brand { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .foot-top { grid-template-columns: 1fr 1fr; } .foot-brand { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .foot-top { grid-template-columns: 1fr; } }
 
@@ -323,3 +324,20 @@ footer li a { text-decoration: none; } footer li a:hover { text-decoration: unde
 .waves path { fill: none; stroke: var(--glow); stroke-width: 1.5; vector-effect: non-scaling-stroke; animation: wave linear infinite; }
 @keyframes wave { to { transform: translateX(720px); } }
 .portrait circle { fill: var(--glow); }
+
+/* ---------- 3D opening ---------- */
+.intro3d { position: fixed; inset: 0; z-index: 95; cursor: pointer; }
+.intro3d-bg { position: absolute; inset: 0; background: radial-gradient(60% 60% at 50% 45%, #0a3a86, #011538 55%, #000816); transition: opacity .9s ease; }
+.intro3d.p2 .intro3d-bg { opacity: 0; transition-delay: .15s; }
+.intro3d-scene, .intro3d-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro3d-name { position: absolute; left: 0; right: 0; bottom: 15vh; display: grid; justify-items: center; gap: 10px; text-align: center; pointer-events: none; }
+.intro3d-name img { width: min(64vw, 400px); height: auto; opacity: 0; transform: translateY(24px); filter: blur(8px); transition: opacity .7s, transform .7s cubic-bezier(.2,.8,.2,1), filter .7s; }
+.intro3d-name p { color: #a9bfdc; font-size: clamp(15px, 1.6vw, 19px); letter-spacing: .02em; }
+.intro3d-name span { display: inline-block; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
+.intro3d.p1 .intro3d-name img, .intro3d.p2 .intro3d-name img { opacity: 1; transform: none; filter: none; }
+.intro3d.p1 .intro3d-name span { opacity: 1; transform: none; }
+.intro3d.p2 .intro3d-name { opacity: 0; transition: opacity .35s; }
+.intro3d-skip { position: absolute; right: 22px; bottom: 22px; padding: 10px 18px; border-radius: 99px; border: 1px solid rgb(169 191 220 / .45); color: #dbe8f7; font-size: 14px; font-weight: 600; background: rgb(1 21 56 / .4); }
+.intro3d-skip:hover { background: rgb(255 255 255 / .1); } .intro3d-skip:focus-visible { outline-color: #76e0fc; }
+.intro3d.p2 .intro3d-skip { opacity: 0; }
+.foot-founders li { display: grid; padding: 6px 0; } .foot-founders b { font-weight: 600; } .foot-founders span { font-size: 14px; color: var(--mute); }

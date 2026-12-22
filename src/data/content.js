@@ -80,9 +80,9 @@ export const PROCESS = [
 
 /* To show a photo: import it at the top of this file and set photo: yourImport */
 export const TEAM = [
-  { name: 'Ramanarayanan', role: 'Founder and Director', photo: null },
-  { name: 'Prabhu', role: 'Founder and Director', photo: null },
-  { name: 'Aakash', role: 'Founder and Director', photo: null },
+  { name: 'Aakash', role: 'Founder & CEO', photo: null },
+  { name: 'Prabhu', role: 'Founder & CEO', photo: null },
+  { name: 'Ramanarayanan', role: 'Founder & CEO', photo: null },
 ];
 
 export const INTERESTS = ['Web Application', 'Mobile Application', 'Web and Mobile Application', 'Education Management', 'Finance Chits'];
