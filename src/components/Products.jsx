@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from 'motion/react';
-import { DEVICES, DOMAINS } from '../data/content.js';
+import { C, DEVICES, DOMAINS } from '../data/content.js';
 import { useLiveData } from '../hooks/useLiveData.js';
 import Dashboard from './Dashboard.jsx';
 import Heading from './Heading.jsx';
@@ -33,7 +33,7 @@ export default function Products({ domain, setDomain }) {
 
   return (
     <motion.section className="block panel-deep" id="products" ref={ref} style={{ scale }}>
-      <Heading circuit title="Explore our products">Technology built to make a difference. Switch the device and the industry to see each one running.</Heading>
+      <Heading circuit title={C.products.title}>{C.products.text}</Heading>
       <div className="controls">
         <Tabs id="tab-dev" label="Device" value={device} onChange={setDevice} options={Object.entries(DEVICES).map(([k, x]) => [k, x.label, x.icon])} />
         <Tabs id="tab-dom" label="Industry" value={domain} onChange={setDomain} options={Object.entries(DOMAINS).map(([k, x]) => [k, x.label])} />

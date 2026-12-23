@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SERVICES } from '../data/content.js';
+import { C, SERVICES } from '../data/content.js';
 import Heading from './Heading.jsx';
 import Icon from './Icon.jsx';
 import ServiceScene from './ServiceScene.jsx';
@@ -11,7 +11,7 @@ export default function Services() {
   const [open, setOpen] = useState(0);
   return (
     <section className="block" id="services">
-      <Heading circuit title="What we build">Custom software, designed around your workflow and delivered for every screen.</Heading>
+      <Heading circuit title={C.services.title}>{C.services.text}</Heading>
       <div className="services">
         <ul className="svc-list">
           {SERVICES.map((s, i) => {

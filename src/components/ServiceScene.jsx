@@ -105,6 +105,6 @@ function Dashboards() {
 
 const SCENES = { web: Web, mobile: Mobile, education: Education, finance: Finance, business: Business, dashboards: Dashboards };
 export default function ServiceScene({ id }) {
-  const Scene = SCENES[id];
+  const Scene = SCENES[id] || Web;
   return <Scene />;
 }

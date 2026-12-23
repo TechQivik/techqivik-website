@@ -1,5 +1,5 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
-import { TEAM } from '../data/content.js';
+import { C, TEAM } from '../data/content.js';
 import Heading from './Heading.jsx';
 
 function Member({ name, role, photo, i }) {
@@ -36,8 +36,8 @@ function Member({ name, role, photo, i }) {
 export default function Team() {
   return (
     <section className="block" id="team">
-      <Heading circuit title="Our founders">Aakash, Prabhu and Ramanarayanan lead TechQIVIK together.</Heading>
-      <ul className="team">{TEAM.map((m, i) => <Member key={m.name} {...m} i={i} />)}</ul>
+      <Heading circuit title={C.team.title}>{C.team.text}</Heading>
+      <ul className="team">{TEAM.map((m, i) => <Member key={`${m.name}-${i}`} {...m} i={i} />)}</ul>
     </section>
   );
 }

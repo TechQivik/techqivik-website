@@ -1,110 +1,161 @@
-# Put the TechQIVIK website online
+# Put the new TechQIVIK website online (Node.js + MongoDB)
 
-You will do this once. After that, every change you push to GitHub goes live by itself in about two minutes.
-
-How it fits together:
-
-```
-Your computer ──push──> GitHub "main" ──builds──> GitHub "deploy" ──auto──> Hostinger public_html ──> www.techqivik.com
-```
-
-## Step 1. Create the info@techqivik.com mailbox
-
-1. In Hostinger, open **Emails** and choose techqivik.com.
-2. Create the mailbox `info@techqivik.com` if it does not exist yet. Write down its password.
-
-## Step 2. Put the code on GitHub
-
-1. Sign in at github.com and create a new repository named `techqivik-website`. **Private** is recommended.
-2. Unzip `TechQIVIK-Website.zip`. In a terminal, open the `TechQIVIK-Website` folder and run:
+The website, the admin panel and the chat now run as **one Node.js app**, the same way as your
+education backend (educationapi.techqivik.com). Content, enquiries, chats, logos and the favicon
+are saved in **MongoDB Atlas**, so they stay when the app is updated.
 
 ```
-git init
-git add .
-git commit -m "TechQIVIK website"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/techqivik-website.git
-git push -u origin main
+Your computer ──git push──> GitHub (main) ──auto deploy──> Hostinger Node.js app ──> www.techqivik.com
+                                                                  │
+                                                         MongoDB Atlas (techqivik_site)
 ```
 
-   (Or use GitHub Desktop: File > Add local repository, then Publish repository.)
-3. On GitHub, open the **Actions** tab. Wait for "Build website" to show a green tick. This creates a branch called `deploy` with the finished site.
+Passwords and keys go only into Hostinger's **environment variables**. Never put them in GitHub,
+in a file you upload, or in a chat or screenshot.
 
-## Step 3. Set up the website in Hostinger
+---
 
-1. In **Websites**, click **Setup** on your Premium plan and connect the domain `techqivik.com`.
-   Choose an empty or custom PHP/HTML website. Do not choose WordPress or AI Builder.
-2. Open the website's dashboard > **Files** > **File Manager** > `public_html`, and delete the default files there (such as `default.php`). The folder must be empty for the first deployment.
-3. Open **Advanced** > **Git**, click **Continue with GitHub** and allow access to the `techqivik-website` repository.
-4. Choose branch **deploy** (not main) and leave the folder as `public_html`. Click **Deploy**.
-5. Make sure auto-deployment is on.
-6. Open **Security** > **SSL**: make sure the free SSL certificate is active, and turn on **Force HTTPS**.
+## Step 1. Make a database in MongoDB Atlas
 
-## Step 4. Add your settings file (secrets stay off GitHub)
+You can use the same Atlas cluster as Smart School. The website gets its own database,
+`techqivik_site`, so the two never mix.
 
-1. In File Manager, go **one folder above** `public_html` (the folder that contains `public_html`).
-2. Create a new file named `techqivik-config.php` there. Paste the contents of `server/techqivik-config.php` from the zip.
-3. Fill in:
-   - `admin_password`: a long password for the team inbox.
-   - `smtp_pass`: the password of the info@techqivik.com mailbox.
-   - `anthropic_api_key`: your AI key (Step 5). You can leave it empty for now.
-4. Save.
+1. Open cloud.mongodb.com and choose your project.
+2. **Database Access → Add New Database User**. User name: `techqivik_site`.
+   Click **Autogenerate Secure Password** and copy it somewhere safe.
+   Under privileges, choose **Read and write to any database** (or limit it to `techqivik_site`). Click **Add User**.
+3. **Network Access**: your Hostinger IP must be allowed. It already is if your education backend
+   works. If not, add Hostinger's IP or `0.0.0.0/0`.
+4. **Database → Connect → Drivers**. Copy the connection string. It looks like:
+   `mongodb+srv://techqivik_site:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority`
+5. Put your password in place of `<password>`, and add the database name after `.net/`:
+   `mongodb+srv://techqivik_site:YOURPASSWORD@cluster0.xxxxx.mongodb.net/techqivik_site?retryWrites=true&w=majority`
+   This full line is your **MONGODB_URI**.
 
-The website creates a `techqivik-data` folder next to this file for chats. Do not delete it.
+Tip: turn on Atlas backups before you rely on the site for real enquiries.
 
-## Step 5. Turn on AI replies (optional, paid per use)
+## Step 2. Replace the code in GitHub
 
-1. Go to console.anthropic.com, create an account, add billing, and set a monthly spending limit.
-2. Create an API key and paste it as `anthropic_api_key` in the settings file.
+The new version removes the old PHP files, so **replace** the folder; do not paste over it.
 
-Without a key, the chat still works: the team answers, and visitors get a polite holding reply when no one is online.
-
-## Step 6. Check everything
-
-1. Open https://www.techqivik.com/admin and sign in with your `admin_password`.
-2. Click **Setup check**. All three lines should say **Ready**.
-3. Click **Send test email** and check info@techqivik.com (look in Spam too).
-4. Click **Test AI reply**.
-5. On the website, send a message with the contact form, then open the chat and write a message.
-
-## Using the team inbox
-
-- Keep www.techqivik.com/admin open in a browser tab while you are working. It plays a sound when a visitor writes.
-- While the inbox is open, the AI waits 45 seconds for you before answering. Once you open a chat, it waits 3 minutes. Once you reply, it stays quiet in that chat for 20 minutes.
-- Untick **Online** to set yourself away: the AI then answers at once.
-- Untick **AI may reply** to stop the AI in one conversation.
-- If the visitor has left and gave an email address, your reply is also emailed to them.
-- You get an email at info@techqivik.com for every new chat, with a link to it.
-
-## Updating the website later
-
-Change the files, then:
+1. Open `E:\AI\logo\Final\TechQIVIK_Logo_Assets_High_Resolution\TechQIVIK-Website`.
+2. Delete **everything in it except the hidden `.git` folder**. (In File Explorer: View → Show → Hidden items,
+   so you can see `.git` and leave it alone.)
+3. Open `TechQIVIK-Website-v4.zip`, open the `TechQIVIK-Website` folder inside, select everything and copy it
+   into your folder.
+4. In that folder, click the address bar, type `cmd`, press Enter, and run:
 
 ```
-git add .
-git commit -m "Describe the change"
+git add -A
+git commit -m "Node.js + MongoDB website with admin panel and Smart School AI page"
 git push
 ```
 
-GitHub builds it and Hostinger publishes it automatically.
+On GitHub, **Actions** now shows a "Build check". A green tick means the code builds.
+(The old `deploy` branch is no longer used. You can delete it later.)
 
-Common edits:
+## Step 3. Create the Node.js app in Hostinger
 
-| To change | File |
+To stay safe, first run the new site on a test address, check it, and only then move
+www.techqivik.com to it. Your current site keeps running until you switch.
+
+1. In hPanel, add a **Node.js web app**, the same way you did for the education backend.
+2. Connect GitHub and choose the repository **TechQivik/techqivik-website**, branch **main**.
+3. Use a test subdomain first, for example **new.techqivik.com**.
+4. Build settings:
+
+| Setting | Value |
 | --- | --- |
-| Website text, services, team | `src/data/content.js` |
-| Email shown on the page, WhatsApp number | `src/data/site.js` |
-| What the AI knows about TechQIVIK | `public/api/knowledge.md` |
-| Colours | `src/data/themes.js` |
-| Waiting times, passwords, keys | `techqivik-config.php` on Hostinger |
+| Node.js version | **22.x** (20.19 or newer works) |
+| Install command | `npm install` |
+| Build command | `npm run build` |
+| Start command / entry file | `npm start` (entry file: `server/index.js`) |
 
-## If something does not work
+5. **Environment variables**. Add each name and value:
 
-| Problem | Fix |
+| Name | Value |
 | --- | --- |
-| Hostinger Git deploy fails the first time | `public_html` was not empty. Delete everything inside it and deploy again. |
-| The site shows an old version | In Hostinger Git, click **Redeploy**. Check the GitHub Actions tab for a red cross. |
-| Contact form says "not sent" | Open /admin > Setup check. Check `smtp_pass`, and read the email log there. |
-| No AI replies | Setup check > Test AI reply, and read the AI errors shown. |
-| "The server cannot save chats" | The folder above `public_html` must be writable. Ask Hostinger support, or set `'data_dir'` in the settings file. |
-| www.techqivik.com does not open | In Hostinger **Domains**, check that techqivik.com points to Hostinger. DNS changes can take up to 24 hours. |
+| `NODE_ENV` | `production` |
+| `MONGODB_URI` | the full line from Step 1 |
+| `JWT_SECRET` | a long random text, at least 32 characters (you can use a password generator) |
+| `SITE_URL` | `https://www.techqivik.com` |
+| `ADMIN_EMAIL` | the email you will sign in with, e.g. `info@techqivik.com` |
+| `ADMIN_PASSWORD` | a strong password, at least 10 characters |
+| `SMTP_HOST` | `smtp.hostinger.com` |
+| `SMTP_PORT` | `465` |
+| `SMTP_SECURE` | `ssl` |
+| `SMTP_USER` | `info@techqivik.com` |
+| `SMTP_PASS` | the password of the info@techqivik.com mailbox |
+| `ANTHROPIC_API_KEY` | optional: your Claude API key for AI chat replies |
+
+Do **not** set `CANONICAL_HOST` yet (it would send the test address to www).
+
+6. Deploy. When it finishes, open **https://new.techqivik.com** and check the home page and
+   **/smart-school**.
+
+## Step 4. Sign in to the admin panel
+
+1. Open **https://new.techqivik.com/admin**.
+2. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The app created this owner account on its first start.
+3. Click your name (top right) → **Change password**, and choose a new one.
+4. Back in Hostinger, **delete the `ADMIN_PASSWORD` variable**. It is only needed once.
+5. In the admin panel, go to **Chat, AI and email → Send a test email**. Check your inbox and Spam.
+
+## Step 5. Move www.techqivik.com to the new app
+
+When the test address works:
+
+1. In hPanel, point **techqivik.com** to the Node.js app (the same way the education subdomain points to
+   its app). Hostinger may ask you to remove the old website from the domain first. That is fine.
+   It does **not** delete your email accounts. Do not delete the domain itself.
+2. Add the environment variable `CANONICAL_HOST` = `www.techqivik.com` and redeploy. Visitors to
+   techqivik.com are then sent to www.techqivik.com.
+3. Open https://www.techqivik.com and https://www.techqivik.com/admin.
+
+Old chats from the PHP version are not moved across. Each of them was emailed to you when it arrived.
+
+---
+
+## Using the admin panel
+
+| Menu | What you do there |
+| --- | --- |
+| Dashboard | New enquiries, chats waiting, setup checklist |
+| Live chats | Answer website chats. While this page is open, the AI waits for you first |
+| Enquiries | Contact and demo form messages: mark replied, add notes, reply by email |
+| Home page | Every section of the home page: headline, services, products, founders and more |
+| Smart School AI | Page intro, roles, AI features, modules, **plans and prices**, demo form |
+| Company details | Email, phone, **WhatsApp number**, Instagram, location, footer text |
+| Logo and favicon | Upload the favicon, header logo, footer logo and share image |
+| Search and sharing | Google titles and descriptions, with a preview |
+| Image library | All uploaded images (PNG, JPG, WebP, GIF, ICO up to 4 MB) |
+| Chat, AI and email | Alert address, AI on/off, extra facts for the AI, test buttons |
+| Admin users | Add people as **Owner**, **Editor** (content and messages) or **Support** (messages only) |
+| Activity | Every change, sign-in, email and AI error |
+
+Every change goes live as soon as you click **Save changes**. You do not need GitHub for content changes.
+Use **Restore original** on any section to go back to the launch text.
+
+## Updating the code later
+
+Change files, then `git add -A`, `git commit -m "what changed"`, `git push`. Hostinger redeploys by itself.
+
+## Working on your computer (optional)
+
+Needs Node.js 22. Copy `.env.example` to `.env` and fill it in (never commit `.env`). Then, in two terminals:
+
+```
+npm install
+npm run dev:server     # API and admin on http://localhost:3000
+npm run dev            # website with live reload on http://localhost:5173
+```
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| The app does not start | Check `MONGODB_URI` (password, database name) and Atlas Network Access |
+| "No admin account exists yet" | Add `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then restart the app |
+| Emails not arriving | Admin → Chat, AI and email → Send a test email, then read the email log. Check Spam |
+| Chat gives a holding reply | Add `ANTHROPIC_API_KEY`, or answer from Live chats |
+| A new favicon does not show | Browsers keep favicons for a while: open the site in a private window |

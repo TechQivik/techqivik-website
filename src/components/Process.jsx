@@ -1,15 +1,14 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from 'motion/react';
-import { PROCESS } from '../data/content.js';
+import { C, PROCESS } from '../data/content.js';
 import { scrollToTarget } from '../hooks/useSmoothScroll.js';
 import Heading from './Heading.jsx';
 import Icon from './Icon.jsx';
 
-const N = PROCESS.length;
-
 /* Wide screens: the panel stays put and scrolling moves through the six stages.
    Small screens: CSS shows the plain list instead. */
 export default function Process() {
+  const N = PROCESS.length;
   const ref = useRef(null);
   const [step, setStep] = useState(0);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
@@ -26,7 +25,7 @@ export default function Process() {
   return (
     <section className="process" id="process" ref={ref}>
       <div className="process-pin">
-        <Heading title="How we deliver">Six stages from first conversation to long-term support.</Heading>
+        <Heading title={C.process.title}>{C.process.text}</Heading>
         <div className="rail">
           <motion.div className="rail-fill" style={{ scaleX: fill }} />
           {PROCESS.map(([ic, t], i) => (
@@ -46,7 +45,7 @@ export default function Process() {
         </div>
       </div>
       <div className="process-list">
-        <Heading title="How we deliver">Six stages from first conversation to long-term support.</Heading>
+        <Heading title={C.process.title}>{C.process.text}</Heading>
         <ol>
           {PROCESS.map(([ic, t, d, g]) => (
             <li key={t}><span><Icon name={ic} size={20} /></span><h3>{t}</h3><p>{d}</p><p className="gets">{g.join(', ')}</p></li>

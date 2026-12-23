@@ -1,4 +1,4 @@
-import { REASONS } from '../data/content.js';
+import { C, REASONS } from '../data/content.js';
 import { motion } from 'motion/react';
 import Heading from './Heading.jsx';
 import Icon from './Icon.jsx';
@@ -6,7 +6,7 @@ import Icon from './Icon.jsx';
 export default function Why() {
   return (
     <section className="block why" id="why">
-      <Heading title="Why teams choose TechQIVIK">Every application we ship is built to be dependable, secure and easy to grow.</Heading>
+      <Heading title={C.why.title}>{C.why.text}</Heading>
       <ul className="reasons">
         {REASONS.map(([ic, t, d], i) => (
           <li key={t}>

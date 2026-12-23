@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { TOPICS, findTopic } from '../data/chat.js';
+import { topics, findTopic } from '../data/chat.js';
+import { C } from '../data/content.js';
 import { EMAIL } from '../data/site.js';
 import { api } from '../lib/api.js';
 import { clearSession, loadSession, saveSession } from '../lib/chatSession.js';
@@ -8,8 +9,7 @@ import emblem from '../assets/emblem.webp';
 import Icon from './Icon.jsx';
 import WhatsAppButton from './WhatsApp.jsx';
 
-const GREETING = 'Hi! Ask us anything about our software. Our team replies here when they are online. If no one is free, our AI assistant answers straight away.';
-const OFFLINE = `Live chat is not available right now, so these are automatic answers. To reach our team, use the contact form or email ${EMAIL}.`;
+const offlineText = () => `Live chat is not available right now, so these are automatic answers. To reach our team, use the contact form or email ${EMAIL}.`;
 const LABEL = { team: 'TechQIVIK team', ai: 'AI assistant' };
 const time = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -59,7 +59,7 @@ export default function ChatWindow({ onClose, onRead }) {
   const answerLocally = (text) => {
     const t = findTopic(text);
     const at = Date.now() / 1000;
-    setLog((l) => [...l, { id: l.length + 1, from: 'visitor', text, at }, { id: l.length + 2, from: 'ai', text: t ? t.answer : OFFLINE, at, local: true }]);
+    setLog((l) => [...l, { id: l.length + 1, from: 'visitor', text, at }, { id: l.length + 2, from: 'ai', text: t ? t.answer : offlineText(), at, local: true }]);
   };
 
   const send = async (raw) => {
@@ -99,8 +99,8 @@ export default function ChatWindow({ onClose, onRead }) {
         <button onClick={onClose} aria-label="Close chat"><svg className="icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </header>
       <div className="chat-log" ref={list} role="log" aria-live="polite" tabIndex={0} aria-label="Messages">
-        <div className="bot"><small>TechQIVIK</small><p>{GREETING}</p></div>
-        {offline && <div className="bot"><p className="chat-note">{OFFLINE}</p></div>}
+        <div className="bot"><small>TechQIVIK</small><p>{C.chat.greeting}</p></div>
+        {offline && <div className="bot"><p className="chat-note">{offlineText()}</p></div>}
         {log.map((m) => (
           <motion.div key={m.id} className={m.from === 'visitor' ? 'me' : `bot from-${m.from}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: m.temp ? 0.6 : 1, y: 0 }} transition={{ duration: 0.3 }}>
             {m.from !== 'visitor' && <small>{LABEL[m.from] || 'TechQIVIK'}</small>}
@@ -112,7 +112,7 @@ export default function ChatWindow({ onClose, onRead }) {
         {status.typing && <div className="bot"><small>AI assistant</small><p className="dots3" aria-label="Typing"><i /><i /><i /></p></div>}
       </div>
       {!log.length && (
-        <div className="chips">{TOPICS.filter((t) => t.chip).map((t) => <button key={t.id} onClick={() => send(t.chip)}>{t.chip}</button>)}</div>
+        <div className="chips">{topics().filter((t) => t.chip).map((t) => <button key={t.id} onClick={() => send(t.chip)}>{t.chip}</button>)}</div>
       )}
       {error && <p className="chat-error" role="alert">{error}</p>}
       <form onSubmit={submit}>

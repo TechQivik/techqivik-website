@@ -1,6 +1,6 @@
 import { Suspense, lazy, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { HERO_CARDS } from '../data/content.js';
+import { C, HERO_CARDS } from '../data/content.js';
 import fullLogo from '../assets/emblem.webp';
 import Icon from './Icon.jsx';
 import { Magnetic, TiltCard } from './Interactive.jsx';
@@ -30,15 +30,15 @@ export default function Hero({ ready, theme, onPickDomain }) {
       <div className="hero-body">
         <div className="hero-copy">
           <h1>
-            <Line ready={ready} delay={0.2}>We transform ideas</Line>
-            <Line ready={ready} delay={0.3} className="indent">into powerful</Line>
-            <Line ready={ready} delay={0.4} className="indent">digital solutions</Line>
+            <Line ready={ready} delay={0.2}>{C.hero.line1}</Line>
+            <Line ready={ready} delay={0.3} className="indent">{C.hero.line2}</Line>
+            <Line ready={ready} delay={0.4} className="indent">{C.hero.line3}</Line>
           </h1>
           <motion.div initial={{ opacity: 0, y: 24 }} animate={ready ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.8, duration: 0.8 }}>
-            <p>TechQIVIK builds digital products that simplify businesses, empower institutions and transform everyday operations.</p>
+            <p>{C.hero.text}</p>
             <div className="hero-cta">
-              <Magnetic className="btn btn-shine" href="#products">Explore our products</Magnetic>
-              <Magnetic className="btn btn-line" href="#contact">Talk to us</Magnetic>
+              <Magnetic className="btn btn-shine" href="#products">{C.hero.primary}</Magnetic>
+              <Magnetic className="btn btn-line" href="#contact">{C.hero.secondary}</Magnetic>
             </div>
           </motion.div>
         </div>

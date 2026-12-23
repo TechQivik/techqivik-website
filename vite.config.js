@@ -8,7 +8,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
     rollupOptions: { input: { site: 'index.html', admin: 'admin/index.html' } },
   },
-  // Optional: run `php -S localhost:8000 -t public` in a second terminal to use
-  // the chat and contact form during `npm run dev`.
-  server: { proxy: { '/api': 'http://localhost:8000' } },
+  // During `npm run dev`, run `npm run dev:server` in a second terminal for the API and admin panel.
+  server: { proxy: { '/api': 'http://localhost:3000', '/media': 'http://localhost:3000' } },
 });

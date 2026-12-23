@@ -11,14 +11,14 @@ export const ChatBubbleIcon = ({ size = 26 }) => (
 /* Opens a WhatsApp conversation with the number in site.js. */
 export default function WhatsAppButton({ className = '', text, children, label }) {
   const [note, setNote] = useState(false);
-  if (hasWhatsApp) {
+  if (hasWhatsApp()) {
     return <a className={`wa ${className}`} href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" aria-label={label}><ChatBubbleIcon />{children}</a>;
   }
   if (!SETUP_MODE) return null;
   return (
     <span className="wa-setup">
       <button type="button" className={`wa ${className}`} aria-label={label} onClick={() => setNote(!note)}><ChatBubbleIcon />{children}</button>
-      {note && <span className="wa-note" role="status">Add your number to WHATSAPP_NUMBER in src/data/site.js. This button stays hidden on the live site until then.</span>}
+      {note && <span className="wa-note" role="status">Add your WhatsApp number in the admin panel, under Site details. This button stays hidden on the live site until then.</span>}
     </span>
   );
 }

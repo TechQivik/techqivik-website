@@ -1,195 +1,250 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../lib/api.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as A from './api.js';
+import { Button, Confirms, I, Modal, Toasts, useToast } from './ui.jsx';
+import { SMART, WEBSITE } from './schemas.js';
+import Dashboard from './pages/Dashboard.jsx';
+import Inbox from './pages/Inbox.jsx';
+import Enquiries from './pages/Enquiries.jsx';
+import { BrandPage, MediaPage, SectionEditor, SeoPage, SitePage } from './pages/Editor.jsx';
+import { ActivityPage, SettingsPage, UsersPage } from './pages/System.jsx';
 import emblem from '../assets/emblem.webp';
+import wordDark from '../assets/word-dark.webp';
 
-const WHO = { visitor: 'Visitor', team: 'You (team)', ai: 'AI assistant' };
-const when = (t) => {
-  const d = new Date(t * 1000);
-  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
-};
+/* ---------- routing: #area/sub ---------- */
+function useRoute() {
+  const read = () => {
+    const h = window.location.hash.replace(/^#\/?/, '');
+    if (/^[a-f0-9]{16}$/.test(h)) return ['chats', h]; // links in older emails
+    const [area = 'dashboard', sub = ''] = h.split('/');
+    return [area || 'dashboard', sub];
+  };
+  const [route, setRoute] = useState(read);
+  useEffect(() => { const f = () => setRoute(read()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  return route;
+}
+export { go } from './ui.jsx';
 
-/* A short sound when a visitor writes, so the team notices even in another tab. */
-function ping() {
-  try {
-    const a = new AudioContext();
-    const o = a.createOscillator(); const g = a.createGain();
-    o.connect(g); g.connect(a.destination); o.frequency.value = 880;
-    g.gain.setValueAtTime(0.15, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.4);
-    o.start(); o.stop(a.currentTime + 0.4);
-  } catch { /* sound not allowed yet */ }
+/* ---------- content drafts kept while moving between sections ---------- */
+function useContentStore(enabled) {
+  const [state, setState] = useState(null);
+  const toast = useToast();
+  const load = useCallback(() => A.get('/content').then((r) => setState({ data: structuredClone(r.content), base: r.content, meta: r.meta, defaults: r.defaults })).catch((e) => toast(e.message, 'error')), [toast]);
+  useEffect(() => { if (enabled) load(); }, [enabled, load]);
+  const isDirty = useCallback((key) => Boolean(state) && JSON.stringify(state.data[key]) !== JSON.stringify(state.base[key]), [state]);
+  const dirtyKeys = state ? Object.keys(state.data).filter(isDirty) : [];
+  useEffect(() => {
+    if (!dirtyKeys.length) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirtyKeys.length]);
+  return {
+    ready: Boolean(state), ...state, isDirty, dirtyKeys, reload: load,
+    set: (key, value) => setState((s) => ({ ...s, data: { ...s.data, [key]: value } })),
+    discard: (key) => setState((s) => ({ ...s, data: { ...s.data, [key]: structuredClone(s.base[key]) } })),
+    save: async (key) => {
+      const r = await A.put(`/content/${key}`, { data: state.data[key] });
+      setState((s) => ({ ...s, data: { ...s.data, [key]: structuredClone(r.data) }, base: { ...s.base, [key]: r.data }, meta: { ...s.meta, [key]: r.meta } }));
+    },
+    restore: async (key) => {
+      const r = await A.del(`/content/${key}`);
+      setState((s) => ({ ...s, data: { ...s.data, [key]: structuredClone(r.data) }, base: { ...s.base, [key]: r.data }, meta: { ...s.meta, [key]: undefined } }));
+    },
+  };
 }
 
+/* ---------- sign in ---------- */
 function Login({ onDone }) {
-  const [pass, setPass] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [noUsers, setNoUsers] = useState(false);
+  useEffect(() => { A.get('/setup').then((r) => setNoUsers(!r.hasUsers)).catch(() => {}); }, []);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
-    try { await api('admin', 'login', { password: pass }); onDone(); } catch (err) { setError(err.offline ? 'The server is not reachable. The team inbox works only on the live website.' : err.message); } finally { setBusy(false); }
+    try { const r = await A.post('/login', { email, password }); onDone(r.user); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return (
     <main className="login">
-      <form onSubmit={submit}>
-        <img src={emblem} alt="" width="120" />
-        <h1>Team inbox</h1>
-        <p>Sign in to read and answer website chats.</p>
-        <label htmlFor="pw">Password</label>
-        <input id="pw" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} aria-invalid={!!error} aria-describedby={error ? 'pw-error' : undefined} />
-        {error && <p className="err" id="pw-error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy || !pass}>{busy ? 'Signing in' : 'Sign in'}</button>
+      <section className="login-art" aria-hidden="true">
+        <div className="login-grid" />
+        <img src={emblem} alt="" width="220" />
+        <img className="login-word" src={wordDark} alt="" width="230" />
+        <p>Website control room</p>
+      </section>
+      <form onSubmit={submit} noValidate>
+        <h1>Sign in</h1>
+        <p className="muted">Manage your website, enquiries, chats and Smart School AI page.</p>
+        {noUsers && <p className="note">No admin account exists yet. In Hostinger, add <b>ADMIN_EMAIL</b> and <b>ADMIN_PASSWORD</b> to the app’s environment variables and restart the app.</p>}
+        <div className="f"><label htmlFor="em">Email</label><input id="em" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="f">
+          <label htmlFor="pw">Password</label>
+          <div className="pw">
+            <input id="pw" type={show ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} aria-describedby={error ? 'login-err' : undefined} />
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}><I name="eye" size={18} /></button>
+          </div>
+        </div>
+        {error && <p className="err" id="login-err" role="alert">{error}</p>}
+        <Button kind="primary" type="submit" busy={busy} disabled={!email || !password} className="wide">Sign in</Button>
       </form>
     </main>
   );
 }
 
-function Setup({ onClose }) {
-  const [s, setS] = useState(null);
-  const [note, setNote] = useState('');
-  const load = useCallback(() => api('admin', 'status').then(setS).catch((e) => setNote(e.message)), []);
-  useEffect(() => { load(); }, [load]);
-  const test = async (what) => {
-    setNote(what === 'email' ? 'Sending a test email' : 'Asking the AI');
-    try {
-      const r = await api('admin', what === 'email' ? 'test_email' : 'test_ai');
-      setNote(what === 'email' ? `Test email sent to ${s.mail_to}. Check the inbox and Spam.` : `The AI answered: "${r.reply}"`);
-    } catch (e) { setNote(e.message); }
-    load();
+/* ---------- navigation ---------- */
+const NAV = [
+  { group: 'Overview', items: [{ to: 'dashboard', icon: 'home', label: 'Dashboard', area: 'dashboard' }] },
+  { group: 'Messages', items: [{ to: 'chats', icon: 'chat', label: 'Live chats', area: 'inbox', badge: 'waiting' }, { to: 'enquiries', icon: 'mail', label: 'Enquiries', area: 'inbox', badge: 'newEnquiries' }] },
+  { group: 'Website', items: [
+    { to: 'website/hero', icon: 'globe', label: 'Home page', area: 'content', keys: [...new Set(WEBSITE.map((s) => s.key))], match: 'website' },
+    { to: 'smart/intro', icon: 'school', label: 'Smart School AI', area: 'content', keys: ['smart'], match: 'smart' },
+    { to: 'site', icon: 'brief', label: 'Company details', area: 'content', keys: ['site'] },
+    { to: 'brand', icon: 'palette', label: 'Logo and favicon', area: 'content', keys: ['brand'] },
+    { to: 'seo', icon: 'search', label: 'Search and sharing', area: 'content', keys: ['seo'] },
+    { to: 'media', icon: 'image', label: 'Image library', area: 'media' },
+  ] },
+  { group: 'System', items: [
+    { to: 'settings', icon: 'gear', label: 'Chat, AI and email', area: 'settings' },
+    { to: 'users', icon: 'users', label: 'Admin users', area: 'users' },
+    { to: 'activity', icon: 'activity', label: 'Activity', area: 'activity' },
+  ] },
+];
+const TITLES = { dashboard: 'Dashboard', chats: 'Live chats', enquiries: 'Enquiries', website: 'Home page', smart: 'Smart School AI', site: 'Company details', brand: 'Logo and favicon', seo: 'Search and sharing', media: 'Image library', settings: 'Chat, AI and email', users: 'Admin users', activity: 'Activity' };
+
+function PasswordModal({ onClose }) {
+  const [f, setF] = useState({ current: '', next: '', again: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const save = async () => {
+    if (f.next !== f.again) { setError('The new passwords do not match.'); return; }
+    setBusy(true); setError('');
+    try { await A.post('/me/password', { current: f.current, next: f.next }); toast('Password changed. Other devices are signed out.'); onClose(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   };
-  const row = (ok, text, fix) => <li className={ok ? 'ok' : 'bad'}><b>{ok ? 'Ready' : 'Needs setup'}</b>{text}{!ok && fix && <span>{fix}</span>}</li>;
+  const field = (k, label, ac) => <div className="f"><label htmlFor={`pw-${k}`}>{label}</label><input id={`pw-${k}`} type="password" autoComplete={ac} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>;
   return (
-    <section className="setup" aria-label="Setup">
-      <header><h2>Setup check</h2><button onClick={onClose}>Close</button></header>
-      {!s ? <p>{note || 'Checking'}</p> : (
-        <>
-          <ul>
-            {row(s.config, 'Settings file found', 'Create techqivik-config.php one folder above public_html.')}
-            {row(s.smtp, `Email sending for ${s.mail_to}`, 'Add the mailbox password as smtp_pass.')}
-            {row(s.ai, `AI replies (${s.model})`, 'Add anthropic_api_key. Until then, visitors get a holding reply.')}
-          </ul>
-          <p>When this inbox is open, the AI waits {s.wait} seconds for you before it answers. Set yourself as away and it answers at once.</p>
-          <div className="row"><button onClick={() => test('email')}>Send test email</button><button onClick={() => test('ai')}>Test AI reply</button></div>
-          {note && <p className="note" role="status">{note}</p>}
-          {s.mail_log.length > 0 && <><h3>Recent email log</h3><pre>{s.mail_log.join('\n')}</pre></>}
-          {s.ai_log.length > 0 && <><h3>Recent AI errors</h3><pre>{s.ai_log.join('\n')}</pre></>}
-        </>
-      )}
-    </section>
+    <Modal title="Change your password" onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" busy={busy} onClick={save} disabled={!f.current || f.next.length < 10}>Change password</Button></>}>
+      {field('current', 'Current password', 'current-password')}
+      {field('next', 'New password (at least 10 characters)', 'new-password')}
+      {field('again', 'New password again', 'new-password')}
+      {error && <p className="err" role="alert">{error}</p>}
+    </Modal>
   );
 }
 
-function Inbox({ onSignOut }) {
-  const [chats, setChats] = useState([]);
-  const [away, setAway] = useState(false);
-  const [openId, setOpenId] = useState(() => window.location.hash.slice(1) || null);
-  const [chat, setChat] = useState(null);
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
-  const [setup, setSetup] = useState(false);
-  const waiting = useRef(0);
-  const log = useRef(null);
+function Shell({ user, onSignOut }) {
+  const [area, sub] = useRoute();
+  const [menu, setMenu] = useState(false);
+  const [userMenu, setUserMenu] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [counts, setCounts] = useState({});
+  const can = (a) => user.areas.includes(a);
+  const store = useContentStore(can('content'));
 
-  const loadList = useCallback(async () => {
-    try {
-      const r = await api('admin', 'list');
-      setChats(r.chats); setAway(r.away);
-      const n = r.chats.filter((c) => c.last_from === 'visitor').length;
-      if (n > waiting.current) ping();
-      waiting.current = n;
-      const unread = r.chats.reduce((a, c) => a + c.unread, 0);
-      document.title = unread ? `(${unread}) Team inbox | TechQIVIK` : 'Team inbox | TechQIVIK';
-    } catch (e) { if (e.status === 401) onSignOut(); }
-  }, [onSignOut]);
+  useEffect(() => {
+    const load = () => A.get('/dashboard').then((r) => {
+      setCounts({ waiting: r.waiting, newEnquiries: r.newEnquiries });
+      document.title = `${r.waiting ? `(${r.waiting}) ` : ''}Admin | TechQIVIK`;
+    }).catch(() => {});
+    load();
+    const t = setInterval(load, 15000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { setMenu(false); setUserMenu(false); window.scrollTo(0, 0); }, [area, sub]);
 
-  const loadChat = useCallback(async () => {
-    if (!openId) return;
-    try {
-      // Only count the chat as seen while this tab is in front of you.
-      const r = await api('admin', 'open', { id: openId, mark: !document.hidden });
-      setChat(r.chat);
-    } catch (e) { if (e.status === 404) { setOpenId(null); setChat(null); } }
-  }, [openId]);
+  const allowed = NAV.flatMap((g) => g.items).find((x) => (x.match || x.to.split('/')[0]) === area);
+  const page = !allowed || !can(allowed.area) ? <Dashboard user={user} /> : {
+    dashboard: <Dashboard user={user} />,
+    chats: <Inbox openId={sub} />,
+    enquiries: <Enquiries openId={sub} />,
+    website: <SectionEditor store={store} sections={WEBSITE} current={sub} base="website" />,
+    smart: <SectionEditor store={store} sections={SMART} current={sub} base="smart" />,
+    site: <SitePage store={store} />,
+    brand: <BrandPage store={store} />,
+    seo: <SeoPage store={store} />,
+    media: <MediaPage />,
+    settings: <SettingsPage />,
+    users: <UsersPage me={user} />,
+    activity: <ActivityPage />,
+  }[area];
 
-  useEffect(() => { loadList(); const t = setInterval(loadList, 5000); return () => clearInterval(t); }, [loadList]);
-  useEffect(() => { setChat(null); loadChat(); const t = setInterval(loadChat, 3000); return () => clearInterval(t); }, [loadChat]);
-  useEffect(() => { if (openId) window.history.replaceState(null, '', `#${openId}`); }, [openId]);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [chat?.messages?.length]);
-
-  const reply = async (e) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    setError('');
-    try { await api('admin', 'reply', { id: openId, text }); setDraft(''); loadChat(); loadList(); } catch (err) { setError(err.message); }
+  const signOut = async () => {
+    if (store.dirtyKeys.length && !window.confirm('You have unsaved changes. Sign out anyway?')) return;
+    await A.post('/logout').catch(() => {});
+    onSignOut();
   };
-  const setAi = async (on) => { await api('admin', 'ai', { id: openId, on }); loadChat(); };
-  const setAwayMode = async (v) => { setAway(v); await api('admin', 'away', { away: v }); };
-  const remove = async () => {
-    if (!window.confirm('Delete this conversation for good? This cannot be undone.')) return;
-    await api('admin', 'delete', { id: openId }); setOpenId(null); setChat(null); window.history.replaceState(null, '', '#'); loadList();
-  };
-  const signOut = async () => { await api('admin', 'logout').catch(() => {}); onSignOut(); };
-  const v = chat?.visitor || {};
 
   return (
-    <div className={`inbox ${openId ? 'has-chat' : ''}`}>
-      <aside>
-        <header>
-          <img src={emblem} alt="" width="54" />
-          <div><h1>Team inbox</h1><label className="switch"><input type="checkbox" checked={!away} onChange={(e) => setAwayMode(!e.target.checked)} />{away ? 'Away: AI answers at once' : 'Online: AI waits for you'}</label></div>
-        </header>
-        <div className="tools"><button onClick={() => setSetup(true)}>Setup check</button><button onClick={signOut}>Sign out</button></div>
-        {!chats.length && <p className="empty">No chats yet. New website chats appear here, and you also get an email for each one.</p>}
-        <ul>
-          {chats.map((c) => (
-            <li key={c.id}>
-              <button className={c.id === openId ? 'on' : ''} onClick={() => setOpenId(c.id)}>
-                <span className="who">{c.email || c.phone || `Visitor ${c.id.slice(0, 4)}`}{c.online && <i title="On the website now" />}</span>
-                <span className="when">{when(c.updated)}</span>
-                <span className="last">{c.last_from !== 'visitor' && `${WHO[c.last_from]}: `}{c.last}</span>
-                {c.unread > 0 && <b className="badge">{c.unread}</b>}
-                {c.last_from === 'visitor' && <span className="tag">Waiting for reply</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
-      <main>
-        {setup ? <Setup onClose={() => setSetup(false)} /> : !openId ? <p className="empty big">Choose a conversation.</p> : !chat ? <p className="empty big">Loading</p> : (
-          <>
-            <header className="chat-head">
-              <button className="back" onClick={() => { setOpenId(null); setChat(null); }}>All chats</button>
-              <div>
-                <h2>{v.email || v.phone || `Visitor ${chat.id.slice(0, 4)}`}</h2>
-                <p>{chat.online ? 'On the website now' : 'Left the website'}{v.email && !chat.online ? '. Your reply will also be emailed to them.' : ''}</p>
+    <div className={`shell ${menu ? 'menu-open' : ''}`}>
+      <aside className="side" aria-label="Admin menu">
+        <a className="side-brand" href="#dashboard"><img src={emblem} alt="" width="46" /><span><img src={wordDark} alt="TechQIVIK" width="112" /><small>Admin</small></span></a>
+        <nav>
+          {NAV.map((g) => {
+            const items = g.items.filter((x) => can(x.area));
+            if (!items.length) return null;
+            return (
+              <div key={g.group} className="side-group">
+                <p>{g.group}</p>
+                <ul>
+                  {items.map((x) => {
+                    const on = (x.match || x.to.split('/')[0]) === area;
+                    const dirty = x.keys?.some((k) => store.dirtyKeys.includes(k));
+                    const badge = x.badge && counts[x.badge];
+                    return (
+                      <li key={x.to}>
+                        <a href={`#${x.to}`} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>
+                          <I name={x.icon} /><span>{x.label}</span>
+                          {dirty && <i className="dot" title="Unsaved changes" />}
+                          {badge > 0 && <b className="badge">{badge}</b>}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <label className="switch"><input type="checkbox" checked={chat.ai} onChange={(e) => setAi(e.target.checked)} />AI may reply</label>
-              <button className="danger" onClick={remove}>Delete</button>
-            </header>
-            <div className="msgs" ref={log}>
-              {chat.messages.map((m) => (
-                <div key={m.id} className={`msg ${m.from}`}>
-                  <small>{WHO[m.from]} · {when(m.at)}{m.emailed ? ' · emailed' : ''}{m.email_failed ? ' · email failed' : ''}</small>
-                  <p>{m.text}</p>
+            );
+          })}
+        </nav>
+        <a className="side-site" href="/" target="_blank" rel="noopener"><I name="open" size={18} />View website</a>
+      </aside>
+      <button type="button" className="scrim" aria-label="Close menu" onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1} />
+      <div className="main">
+        <header className="top">
+          <button type="button" className="top-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><I name="menu" /></button>
+          <h1>{TITLES[area] || 'Dashboard'}</h1>
+          <div className="top-right">
+            <a className="b b-plain top-view" href={area === 'smart' ? '/smart-school' : '/'} target="_blank" rel="noopener"><I name="open" size={18} />View website</a>
+            <div className="user">
+              <button type="button" className="user-btn" aria-expanded={userMenu} onClick={() => setUserMenu(!userMenu)}>
+                <span className="avatar">{user.name[0]}</span><span className="user-name"><b>{user.name}</b><small>{user.role}</small></span>
+              </button>
+              {userMenu && (
+                <div className="user-menu" role="menu">
+                  <p>{user.email}</p>
+                  <button type="button" role="menuitem" onClick={() => { setUserMenu(false); setPwOpen(true); }}><I name="lock" size={18} />Change password</button>
+                  <button type="button" role="menuitem" onClick={signOut}><I name="out" size={18} />Sign out</button>
                 </div>
-              ))}
+              )}
             </div>
-            <form onSubmit={reply}>
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write your reply" aria-label="Your reply" rows={3}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) reply(e); }} />
-              <button className="primary" disabled={!draft.trim()}>Send reply</button>
-            </form>
-            {error && <p className="err" role="alert">{error}</p>}
-          </>
-        )}
-      </main>
+          </div>
+        </header>
+        <div className="page">{page}</div>
+      </div>
+      {pwOpen && <PasswordModal onClose={() => setPwOpen(false)} />}
     </div>
   );
 }
 
 export default function AdminApp() {
-  const [signedIn, setSignedIn] = useState(null);
-  useEffect(() => { api('admin', 'status').then(() => setSignedIn(true)).catch(() => setSignedIn(false)); }, []);
-  if (signedIn === null) return null;
-  return signedIn ? <Inbox onSignOut={() => setSignedIn(false)} /> : <Login onDone={() => setSignedIn(true)} />;
+  const [user, setUser] = useState(undefined);
+  useEffect(() => { A.get('/me').then((r) => setUser(r.user)).catch(() => setUser(null)); }, []);
+  useEffect(() => { const out = () => setUser(null); window.addEventListener('tq-signed-out', out); return () => window.removeEventListener('tq-signed-out', out); }, []);
+  const body = useMemo(() => {
+    if (user === undefined) return <div className="boot"><img src={emblem} alt="" width="90" /></div>;
+    return user ? <Shell user={user} onSignOut={() => setUser(null)} /> : <Login onDone={setUser} />;
+  }, [user]);
+  return <Toasts><Confirms>{body}</Confirms></Toasts>;
 }

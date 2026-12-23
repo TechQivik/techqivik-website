@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
-import { INTERESTS } from '../data/content.js';
-import { EMAIL, INSTAGRAM, LOCATION } from '../data/site.js';
+import { C, INTERESTS } from '../data/content.js';
+import { EMAIL, INSTAGRAM, INSTAGRAM_HANDLE, LOCATION } from '../data/site.js';
 import { api } from '../lib/api.js';
 import qr from '../assets/instagram-qr.webp';
 import Heading from './Heading.jsx';
@@ -17,10 +17,15 @@ const RULES = {
 };
 
 const mailLink = (f) => `mailto:${EMAIL}?subject=${encodeURIComponent(`Enquiry from ${f.name}`)}&body=${encodeURIComponent(f.message)}`;
-const EMPTY = { name: '', email: '', phone: '', interest: INTERESTS[0], message: '', trap: '' };
+const empty = (interest) => ({ name: '', email: '', phone: '', interest: interest && INTERESTS.includes(interest) ? interest : INTERESTS[0], message: '', trap: '' });
 
-export default function Contact() {
-  const [form, setForm] = useState(EMPTY);
+export default function Contact({ id = 'contact', title = C.contact.title, text = C.contact.text, interest }) {
+  const [form, setForm] = useState(() => empty(interest));
+  useEffect(() => {
+    const pick = (e) => setForm((f) => ({ ...f, interest: INTERESTS.includes('Smart School AI') ? 'Smart School AI' : f.interest, message: f.message.trim() ? f.message : `We are interested in the ${e.detail} plan for our school. Number of students: ` }));
+    window.addEventListener('tq-plan', pick);
+    return () => window.removeEventListener('tq-plan', pick);
+  }, []);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle'); // idle, sending, sent, failed
   const ref = useRef(null);
@@ -44,7 +49,7 @@ export default function Contact() {
     setStatus('sending');
     try {
       await api('contact', '', form);
-      setForm(EMPTY);
+      setForm(empty(interest));
       setStatus('sent');
     } catch {
       setStatus('failed'); // the typed message stays in the form
@@ -66,9 +71,9 @@ export default function Contact() {
   };
 
   return (
-    <motion.section className="block contact" id="contact" ref={ref} style={{ scale }}>
+    <motion.section className="block contact" id={id} ref={ref} style={{ scale }}>
       <div className="contact-left">
-        <Heading title="Let’s build your digital future">Tell us about your project. Send us a message, email us, or chat with us now.</Heading>
+        <Heading title={title}>{text}</Heading>
         <div className="mail">
           <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
           <button className="btn btn-line btn-small" onClick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy email'}</button>
@@ -80,7 +85,7 @@ export default function Contact() {
         <p className="place"><Icon name="pin" size={20} />{LOCATION}</p>
         <div className="insta">
           <img src={qr} alt="QR code for the TechQIVIK Instagram page" width="132" height="132" loading="lazy" />
-          <div><b>@techqivik</b><p>Scan the code or open the page to follow our work.</p><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Open Instagram</a></div>
+          <div><b>{INSTAGRAM_HANDLE}</b><p>Scan the code or open the page to follow our work.</p><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Open Instagram</a></div>
         </div>
       </div>
       <form onSubmit={submit} noValidate>
@@ -105,7 +110,7 @@ export default function Contact() {
         <div className="sent" role="status">
           {status === 'sent' && <p className="ok">Message sent. We will reply to you by email.</p>}
           {status === 'failed' && <p className="error">The message was not sent. Try again, or email us at <a href={mailLink(form)}>{EMAIL}</a>.</p>}
-          {status !== 'sent' && status !== 'failed' && <p>We usually reply within one working day.</p>}
+          {status !== 'sent' && status !== 'failed' && <p>{C.site.replyTime}</p>}
         </div>
       </form>
     </motion.section>

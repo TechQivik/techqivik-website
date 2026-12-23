@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
-import { QUOTES } from '../data/content.js';
+import { C, QUOTES } from '../data/content.js';
 
 /* Each line repeats every 720 units, so sliding it by 720 loops cleanly. */
 const WAVES = Array.from({ length: 7 }, (_, n) => {
@@ -24,11 +24,11 @@ export default function Quotes() {
 
   const [text, by] = QUOTES[i];
   return (
-    <section className="quotes panel-deep" ref={ref} aria-label="What drives us" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
+    <section className="quotes panel-deep" ref={ref} aria-label={C.quotes.title} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
       <svg className="waves" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
         {WAVES.map((d, n) => <path key={n} d={d} style={{ animationDuration: `${16 + n * 3}s`, opacity: 0.16 + n * 0.07 }} />)}
       </svg>
-      <h2>What drives us</h2>
+      <h2>{C.quotes.title}</h2>
       <div className="quote-box">
         <AnimatePresence mode="wait">
           <motion.figure key={i} initial="hide" animate="show" exit={{ opacity: 0 }} transition={{ staggerChildren: 0.06 }}>
