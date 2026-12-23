@@ -1,6 +1,9 @@
 /* Starts the TechQIVIK website: one Node.js app that serves the React site, the admin panel and the API. */
 import bcrypt from 'bcryptjs';
+import fs from 'node:fs';
+import path from 'node:path';
 import mongoose from 'mongoose';
+import { ROOT } from './config.js';
 import { config } from './config.js';
 import { initSecret } from './auth.js';
 import { createApp } from './app.js';
@@ -8,7 +11,18 @@ import { User } from './models.js';
 
 mongoose.set('strictQuery', true);
 
+/* Hostinger's Express setup has no build step, so the website pages are built here when the app starts. */
+async function ensureBuilt() {
+  const built = fs.existsSync(path.join(config.distDir, 'index.html')) && fs.existsSync(path.join(config.distDir, 'admin', 'index.html'));
+  if (built && !config.prod) return; // in production, always rebuild so an update never shows old pages
+  console.log('Building the website pages...');
+  const { build } = await import('vite');
+  await build({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), logLevel: 'warn' });
+  console.log('Website pages built.');
+}
+
 async function main() {
+  await ensureBuilt();
   if (!config.mongoUri) {
     console.error('MONGODB_URI is not set. Add it in the environment variables (see DEPLOY-GUIDE.md).');
     process.exit(1);
