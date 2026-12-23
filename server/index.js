@@ -11,10 +11,10 @@ import { User } from './models.js';
 
 mongoose.set('strictQuery', true);
 
-/* Hostinger's Express setup has no build step, so the website pages are built here when the app starts. */
+/* Safety net: build the website pages if they are missing (Hostinger normally builds them during deploy). */
 async function ensureBuilt() {
   const built = fs.existsSync(path.join(config.distDir, 'index.html')) && fs.existsSync(path.join(config.distDir, 'admin', 'index.html'));
-  if (built && !config.prod) return; // in production, always rebuild so an update never shows old pages
+  if (built) return; // Hostinger runs `npm run build` on every deploy, so this is only a safety net
   console.log('Building the website pages...');
   const { build } = await import('vite');
   await build({ root: ROOT, configFile: path.join(ROOT, 'vite.config.js'), logLevel: 'warn' });
